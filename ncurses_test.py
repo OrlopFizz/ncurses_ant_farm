@@ -1,36 +1,47 @@
 import curses
 import random
 import time
+import os
 from timer_class import timer
 import map_and_movement
 
 #EL SISTEMA DE COORDENADAS PARA ACCEDER AL MAPA Y PARA ESCRIBIR EN CURSES SIGUE CONVENCION Y , X, PRIMERO DEBEMOS MARCAR LA LINEA, Y LUEGO LA COLUMNA X.
 class Entity:
-    def __init__(self, p_sprite:str, posicion:tuple, map: map_and_movement.map):
+    def __init__(self, p_logical_sprite:int, p_sprite:str,posicion:tuple, pNon_Walkable_Tiles: list):
         self.sprite = p_sprite
+        self.non_walkable_tiles = pNon_Walkable_Tiles
+        self.logical_sprite = p_logical_sprite
         self.posicion = posicion
         self.action = None
         self.hunger = 100
-        
-        #put entity on the map
-        map[posicion] = 0
-    
+
     def change_pos(self, new_position, map: map_and_movement.map):
+        map.move_element(self.posicion, new_position, 2)
         self.posicion = new_position
-        map[new_position] = 0 #TODO MAGIC NUMBER have to define a better way for entities to know what represents them logically and graphically
+    
+    def generate_new_action(self):
+        self.action = Move(self.posicion, get_random_walkable_cell(map_mat, entity), map_mat, self.non_walkable_tiles)
+        if len(self.action.path) == 0: #we generated an action the entity cannot perform. generate another one
+            self.generate_new_action()
     
     def execute_action(self):
         if self.action is not None:
             action_result = self.action.execute(self)
             if action_result == -1:
                 self.action = None
+            return action_result
+        return -1
 
 class Move:
-    def __init__(self, vieja_posicion: tuple, nueva_posicion:tuple, map: map_and_movement.map):
+    def __init__(self, vieja_posicion: tuple, nueva_posicion:tuple, map: map_and_movement.map, pNon_Walkable_Tiles: list):
+        if vieja_posicion == nueva_posicion:
+            raise ValueError("La nueva posicion es igual a la vieja posicion")
         self.vieja_posicion = vieja_posicion
         self.nueva_posicion = nueva_posicion
-        self.path = map.get_path(vieja_posicion, nueva_posicion)
+        self.map = map
         self.path_pos = 0
+        self.path = self.map.get_path(vieja_posicion, nueva_posicion, pNon_Walkable_Tiles)
+        self.waited = False
     
     def get_next_position(self):
         if len(self.path) != 0:
@@ -39,24 +50,35 @@ class Move:
     def execute(self, entity: Entity):
         new_entity_pos = self.get_next_position()
         if new_entity_pos is not None:
-            entity.change_pos(new_entity_pos, map_mat)
+            if self.map[new_entity_pos][2] != -1: #if my path is blocked by an entity
+                if self.waited == True:
+                    #recalculate a new path from where we are now to the same place
+                    self.path = self.map.get_path(entity.posicion, self.nueva_posicion, entity.non_walkable_tiles)
+                    self.waited = False
+                    return self.execute(entity)
+                else:
+                    self.path.insert(0, new_entity_pos) #wait, add new pos back
+                    self.waited = True
+            else:
+                entity.change_pos(new_entity_pos, map_mat)
             return 0
         else:
             return -1
+    
+    def __str__(self):
+        return f"moving from ({self.vieja_posicion[0] + 1}, {self.vieja_posicion[1] + 1}) to ({self.nueva_posicion[0] + 1}, {self.nueva_posicion[1] + 1})"
 
-def dibujar_mapa_en_el_terminal(screen:curses.window, map_mat: map):
+def dibujar_mapa_en_el_terminal(screen:curses.window, map_mat: map_and_movement.map):
     tile_dict = {
         0: '@',
         1: ';',
         2: 'T',
-        3: 'G'
+        3: 'G',
+        4: '%'
     }
     for y, line in enumerate(map_mat):
-        for x, sprite in enumerate(line):
-            screen.addstr(y, x * 2, tile_dict[sprite])
-
-def draw_entity(screen:curses.window, entity: Entity):
-    screen.addstr(entity.posicion[1], entity.posicion[0] * 2, entity.sprite)
+        for x, layers in enumerate(line):
+            screen.addstr(y, x * 2, tile_dict[map_mat[x,y].get_seen_tile()])
 
 def mover_personaje_pc(screen:curses.window, entity: Entity, key, mat_lines:int , mat_cols:int):
     new_coords = None
@@ -74,20 +96,31 @@ def mover_personaje_pc(screen:curses.window, entity: Entity, key, mat_lines:int 
         new_coords = (min(entity.posicion[0] + 1, mat_cols-1), entity.posicion[1])
     return Move(new_coords, entity)
 
-def draw_entity_info(screen:curses.window, entity:Entity):
-    screen.addstr(0,0,f"Hunger: {entity.hunger}")
+def draw_entity_info(screen:curses.window, entity:Entity, screen_pos: int):
+    screen.addstr(screen_pos, 0, f"current position: {entity.posicion}")
+    screen.addstr(screen_pos+1, 0, f"action ent 1: {str(entity.action)}")
     
 def write_on_window(screen: curses.window, string:str, pos_y:int, pos_x:int):
     screen.addstr(pos_y, pos_x, string)
 
+def get_random_walkable_cell(map_mat:map_and_movement.map, entity: Entity):
+    #brute force, get random cells until we get a walkable tile
+    random.seed(time.time_ns())
+    random_line = random.randrange(0, map_mat.height)
+    random_cell = random.randrange(0, map_mat.width)
+    while entity.non_walkable_tiles in map_mat[random_cell, random_line] or (random_cell, random_line) == entity.posicion:
+        random_cell = random.randrange(0, map_mat.width)
+    return (random_cell, random_line)
+    
 if __name__ == "__main__":
     #Create logical map
-    map_mat = map_and_movement.map(r"C:\Users\Alejandro\Documents\python_scripts\prueba_AI_ncurses\mapa_1.txt", [2])
-    
+    map_mat = map_and_movement.map("C:\\Users\\Alejandro\\Documents\\python_scripts\\prueba_AI_ncurses\\mapa_1.txt")
+
     curses.initscr()
     
     stdscr = curses.newwin(map_mat.height, 2*map_mat.width) #sim window
-    stdscr_2 = curses.newwin(map_mat.height, 100, 0, 2*map_mat.width) #character info
+    stdscr_2 = curses.newwin(map_mat.height, 100, 0, 2*map_mat.width) #Log
+    stdscr_3 = curses.newwin(map_mat.height, 20, 0, 2*map_mat.width + 100) #simulation info
     curses.noecho()
     curses.cbreak()
     curses.curs_set(0)
@@ -95,35 +128,54 @@ if __name__ == "__main__":
     
     stdscr.nodelay(True)
     ejecutar = True
-    player_ent = Entity('@', (0,0), map_mat)
-    player_ent.action = Move(player_ent.posicion, (5, 7), map_mat)
+    ent_1 = Entity(0,'@', (0,0), [2, 3])
+    ent_2 = Entity(4, '%', (1, 4), [2, 3])
     
-    refresh_timer = timer(1)
+    refresh_timer = timer(0.5)
     
-    entity_list = [player_ent]
-    
+    entity_list = [ent_1, ent_2]
+    map_mat.add_entities_to_map(entity_list)
+    #put all entities on the map
+    #DEBUGGING step into every frame
+    DEBUG = False
+    frame_number = 0
     while ejecutar:
         refresh_timer.start()
 
         key = stdscr.getch()
-        if key == 32: #spacebar
+        if key == 27: #spacebar
             ejecutar = False
             
-        #recorrer todas las entidades, y generar el proceso 
+        #for all entities, execute their actions
         for entity in entity_list:
-            entity.execute_action()
-        
+            action_result = entity.execute_action()
+            if action_result == -1:
+                #generate new action, the first step will be executed next refresh
+                #TODO
+                # still telling the entities to generate their actions. entities should do this on their own. Entities should only return if they could
+                #execute or create their action, or if there was some error.
+                entity.generate_new_action()
         #dibujar el estado actual del mapa
         dibujar_mapa_en_el_terminal(stdscr, map_mat)
-                
-        #escribir caracteristicas de entidad
-        draw_entity_info(stdscr_2, player_ent)
         
+        refresh_timer.stop()
+        
+        #escribir caracteristicas de entidad
+        draw_entity_info(stdscr_2, ent_1, 0)
+        #draw_entity_info(stdscr_2, ent_2, 2)
+        write_on_window(stdscr_3, f"time elapsed: {refresh_timer.time_elapsed} seconds", 0, 0)
+        write_on_window(stdscr_3, f"passed frames: {frame_number}", 1, 0)
+        
+        #REFRESH: update screens, stop timers
         stdscr.refresh()
         stdscr_2.refresh()
+        stdscr_3.refresh()
         
-        refresh_timer.stop();
-        write_on_window(stdscr_2, f"time elapsed: {refresh_timer.time_elapsed} seconds", 1, 0)
+        #DEBUGGER space to activate every refresh
+        key = stdscr.getch()
+        while key != 32 and DEBUG: #if SPACEBAR and DEBUG
+            key = stdscr.getch()
+        frame_number+=1
 
     curses.flash()
     curses.endwin()

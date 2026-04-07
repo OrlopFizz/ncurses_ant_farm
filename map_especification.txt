@@ -1,0 +1,17 @@
+Maps are divided into three layers.
+From bottom to top they are:
+1. Background/map layer: this layers contains the most basic information about the map and terrain. This layers stores what is rendered when the cell is empty.
+    eg: Grass, Dirt, Water, Etc.
+2. Objects layer: Here we define objects that ocuppy given cells. They fill cells int he grid, but are not more important to render than entities.
+    These objects can be moved, interacted with, or otherwise destroyed to empty the cell
+    eg: Trees, Bushes, Tools, Objects on the ground, Farms.
+3. Entity Layer: Here we define the position of the entities that interact with the other two layers, mainly the object layer.
+    Since entities are the main actors on the sim, we want them to be rendered, no matter what else there is on the cell
+
+
+Since we need to specify initial background and objects, the map file should also define both the background tiles of a map, and define the initial objects
+that occupy those cells.
+
+To do this, we define a background layer map and add to it a reference to another file that contains the objects in that map defined in an XML.
+we keep it in this format to allow us to store more info on these objects other than the position.
+
