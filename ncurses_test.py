@@ -4,6 +4,7 @@ import time
 import os
 from timer_class import timer
 import map_and_movement
+import pygetwindow as gw
 
 #EL SISTEMA DE COORDENADAS PARA ACCEDER AL MAPA Y PARA ESCRIBIR EN CURSES SIGUE CONVENCION Y , X, PRIMERO DEBEMOS MARCAR LA LINEA, Y LUEGO LA COLUMNA X.
 class Entity:
@@ -114,17 +115,32 @@ def get_random_walkable_cell(map_mat:map_and_movement.map, entity: Entity):
     
 if __name__ == "__main__":
     #Create logical map
+    #TODO map should be able to write itself into the world/sim windows. and the world sim window should be able to hold maps as big or as small as needed.
+    #i.e. if a whole map is is smaller than the window. the window will fit as much of the map as possible. if it is bigger, then the camera movement mechanic
+    #comes into play for the player to explore
     map_mat = map_and_movement.map("C:\\Users\\Alejandro\\Documents\\python_scripts\\prueba_AI_ncurses\\mapa_1.txt")
 
-    curses.initscr()
+    #set proper size
+    #gw.getActiveWindow().resizeTo(map_mat.height, 2*map_mat.width + 100 + 20)
+    #gw.getActiveWindow().resizeTo(100, 100)
+    
+    curses.initscr() 
+    curses.resize_term(map_mat.height, 2*map_mat.width + 100 + 20)
     
     stdscr = curses.newwin(map_mat.height, 2*map_mat.width) #sim window
-    stdscr_2 = curses.newwin(map_mat.height, 100, 0, 2*map_mat.width) #Log
+    stdscr_2 = curses.newwin(map_mat.height, 100, 0, 2*map_mat.width) #Log6
     stdscr_3 = curses.newwin(map_mat.height, 20, 0, 2*map_mat.width + 100) #simulation info
     curses.noecho()
     curses.cbreak()
     curses.curs_set(0)
     stdscr.keypad(True)
+    stdscr.clear()
+    stdscr_2.clear()
+    stdscr_3.clear()
+    stdscr.refresh()
+    stdscr_2.refresh()
+    stdscr_3.refresh()
+    
     
     stdscr.nodelay(True)
     ejecutar = True

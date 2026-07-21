@@ -20,7 +20,7 @@ class timer:
     def stop(self):
         self.end_time_ns = time.time_ns()
         self.time_elapsed_ns = self.end_time_ns - self.start_time_ns
-        if self.time_elapsed_ns <= self.set_rate:
+        if self.time_elapsed_ns <= self.set_rate: # if we finished to early. sleep until we reach the set time
             time.sleep((self.set_rate - self.time_elapsed)/ONE_SECOND_NS_GLOBAL)
             self.end_time_ns = time.time_ns()
             self.time_elapsed_ns = self.end_time_ns - self.start_time_ns
