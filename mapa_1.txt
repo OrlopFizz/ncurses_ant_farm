@@ -7,4 +7,4 @@
 1   1   1   1   1   1
 1   1   1   1   1   1
 
-objects=C:\Users\Alejandro\Documents\python_scripts\prueba_AI_ncurses\utils\xml_objects_complete.xml
+objects=utils\xml_objects_complete.xml

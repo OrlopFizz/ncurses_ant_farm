@@ -9,6 +9,7 @@
 #that does not exist.
 #-----------------------------------------------------////------------------------------------------------------------------
 import xml.etree.ElementTree as ET
+import pathlib
 class step:
     def __init__(self, pOrigin:tuple, pDestination:tuple):
         self.origin = pOrigin
@@ -181,6 +182,8 @@ class map():
         self[old_position].empty_out_layer(p_layer_index)
     
     def read_objects_file(self, ruta_objetos: str):
+        ruta_objetos = pathlib.Path(__file__).parent.joinpath(ruta_objetos)
+        
         file = open(ruta_objetos, 'r')
         root = ET.fromstring(file.read())
         for child in root:
