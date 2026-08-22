@@ -4,7 +4,7 @@ import time
 import os
 from timer_class import timer
 import map_and_movement
-import pygetwindow as gw
+from windows import ncurses_window
 
 #EL SISTEMA DE COORDENADAS PARA ACCEDER AL MAPA Y PARA ESCRIBIR EN CURSES SIGUE CONVENCION Y , X, PRIMERO DEBEMOS MARCAR LA LINEA, Y LUEGO LA COLUMNA X.
 class Entity:
@@ -100,9 +100,15 @@ def mover_personaje_pc(screen:curses.window, entity: Entity, key, mat_lines:int 
 def draw_entity_info(screen:curses.window, entity:Entity, screen_pos: int):
     screen.addstr(screen_pos, 0, f"current position: {entity.posicion}")
     screen.addstr(screen_pos+1, 0, f"action ent 1: {str(entity.action)}")
-    
+
 def write_on_window(screen: curses.window, string:str, pos_y:int, pos_x:int):
     screen.addstr(pos_y, pos_x, string)
+
+#TODO SHIT name! change this
+def write_window_on_window(screen: curses.window, window: ncurses_window):
+    for x in range(0, window.width):
+        for y in range(0, window.height):
+            screen.addstr(y, x, window[x, y])
 
 def get_random_walkable_cell(map_mat:map_and_movement.map, entity: Entity):
     #brute force, get random cells until we get a walkable tile
@@ -112,22 +118,23 @@ def get_random_walkable_cell(map_mat:map_and_movement.map, entity: Entity):
     while entity.non_walkable_tiles in map_mat[random_cell, random_line] or (random_cell, random_line) == entity.posicion:
         random_cell = random.randrange(0, map_mat.width)
     return (random_cell, random_line)
-    
+
 if __name__ == "__main__":
     #Create logical map
     #TODO map should be able to write itself into the world/sim windows. and the world sim window should be able to hold maps as big or as small as needed.
     #i.e. if a whole map is is smaller than the window. the window will fit as much of the map as possible. if it is bigger, then the camera movement mechanic
     #comes into play for the player to explore
-    map_mat = map_and_movement.map("C:\\Users\\Alejandro\\Documents\\python_scripts\\prueba_AI_ncurses\\mapa_1.txt")
+    map_mat = map_and_movement.map("mapa_1.txt")
 
     #set proper size
     #gw.getActiveWindow().resizeTo(map_mat.height, 2*map_mat.width + 100 + 20)
     #gw.getActiveWindow().resizeTo(100, 100)
     
-    curses.initscr() 
-    curses.resize_term(map_mat.height, 2*map_mat.width + 100 + 20)
+    curses.initscr()
+    #curses.resize_term(map_mat.height, 2*map_mat.width + 100 + 20)
     
-    stdscr = curses.newwin(map_mat.height, 2*map_mat.width) #sim window
+    #stdscr = curses.newwin(map_mat.height, 2*map_mat.width) #sim window
+    stdscr = curses.newwin(20, 20)
     stdscr_2 = curses.newwin(map_mat.height, 100, 0, 2*map_mat.width) #Log6
     stdscr_3 = curses.newwin(map_mat.height, 20, 0, 2*map_mat.width + 100) #simulation info
     curses.noecho()
@@ -141,7 +148,22 @@ if __name__ == "__main__":
     stdscr_2.refresh()
     stdscr_3.refresh()
     
+    """     #DEBUG creating windows
+    win_1 = ncurses_window(7, 7, '#')
+    win_1.write_to_window("hola")
+
+    win_2 = ncurses_window(7, 7, '#')
+    win_2.write_to_window("hola2")
     
+    current_window = win_1
+
+    while True:
+        write_on_window(stdscr, current_window)
+        stdscr.refresh()
+        key = stdscr.getch()
+        if key == 32:
+            current_window = win_2 """
+
     stdscr.nodelay(True)
     ejecutar = True
     ent_1 = Entity(0,'@', (0,0), [2, 3])

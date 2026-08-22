@@ -10,6 +10,7 @@
 #-----------------------------------------------------////------------------------------------------------------------------
 import xml.etree.ElementTree as ET
 import pathlib
+import sys
 class step:
     def __init__(self, pOrigin:tuple, pDestination:tuple):
         self.origin = pOrigin
@@ -88,6 +89,7 @@ class map_layers:
 
 class map():
     def __init__(self, pRuta:str):
+        pRuta = pathlib.Path(__file__).parent.joinpath(pRuta)
         file = open(pRuta, 'r')
         self.matrix = []
         
@@ -182,6 +184,8 @@ class map():
         self[old_position].empty_out_layer(p_layer_index)
     
     def read_objects_file(self, ruta_objetos: str):
+        if sys.platform == "linux":
+            ruta_objetos = ruta_objetos.replace("\\", "/")
         ruta_objetos = pathlib.Path(__file__).parent.joinpath(ruta_objetos)
         
         file = open(ruta_objetos, 'r')
