@@ -1,12 +1,12 @@
 #TODO
 #we need a way to divide the console between all the windows we create.
 #every one of these windows should manage its own size, what they show, and be able to add things to that.
+#TODO windows should be able to create their ncurses windows, and write to them
 class ncurses_window:
-    def __init__(self, pWidth, pHeight, pBorder):
+    def __init__(self, pWidth, pHeight):
         #given width and height are NOT including the border, so we add two more space
         self.width = pWidth + 2
         self.height = pHeight + 2
-        self.border = pBorder
         
         #initialize the logical matrix
         self.internal_matrix = [["" for x in range(0, self.width)] for y in range(0, self.height)]

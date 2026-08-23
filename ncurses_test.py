@@ -133,20 +133,25 @@ if __name__ == "__main__":
     curses.initscr()
     #curses.resize_term(map_mat.height, 2*map_mat.width + 100 + 20)
     
-    #stdscr = curses.newwin(map_mat.height, 2*map_mat.width) #sim window
     stdscr = curses.newwin(20, 20)
-    stdscr_2 = curses.newwin(map_mat.height, 100, 0, 2*map_mat.width) #Log6
-    stdscr_3 = curses.newwin(map_mat.height, 20, 0, 2*map_mat.width + 100) #simulation info
+    #stdscr = curses.newwin(map_mat.height, 2*map_mat.width) #sim window
+    #stdscr_2 = curses.newwin(map_mat.height, 100, 0, 2*map_mat.width) #Log
+    #stdscr_3 = curses.newwin(map_mat.height, 20, 0, 2*map_mat.width + 100) #simulation info
+
+    main_window = ncurses_window(2*map_mat.width, map_mat.height)
+    #log_window = ncurses_window(100, map_mat.height)
+    #simulation_window = ncurses_window(20, map_mat.height)
+
     curses.noecho()
     curses.cbreak()
     curses.curs_set(0)
     stdscr.keypad(True)
     stdscr.clear()
-    stdscr_2.clear()
-    stdscr_3.clear()
+    #stdscr_2.clear()
+    #stdscr_3.clear()
     stdscr.refresh()
-    stdscr_2.refresh()
-    stdscr_3.refresh()
+    #stdscr_2.refresh()
+    #stdscr_3.refresh()
     
     """     #DEBUG creating windows
     win_1 = ncurses_window(7, 7, '#')
@@ -194,20 +199,28 @@ if __name__ == "__main__":
                 #execute or create their action, or if there was some error.
                 entity.generate_new_action()
         #dibujar el estado actual del mapa
-        dibujar_mapa_en_el_terminal(stdscr, map_mat)
+        #dibujar_mapa_en_el_terminal(stdscr, map_mat)
         
         refresh_timer.stop()
-        
+
+        """
         #escribir caracteristicas de entidad
         draw_entity_info(stdscr_2, ent_1, 0)
         #draw_entity_info(stdscr_2, ent_2, 2)
         write_on_window(stdscr_3, f"time elapsed: {refresh_timer.time_elapsed} seconds", 0, 0)
         write_on_window(stdscr_3, f"passed frames: {frame_number}", 1, 0)
-        
+        """
+
+        main_window.write_to_window("main_window")
+        #log_window.write_to_window("log_window")
+        #simulation_window.write_to_window("simulation_window")
+        write_window_on_window(stdscr, main_window)
+        #write_window_on_window(stdscr_2, log_window)
+        #write_window_on_window(stdscr_3, simulation_window)
         #REFRESH: update screens, stop timers
         stdscr.refresh()
-        stdscr_2.refresh()
-        stdscr_3.refresh()
+        #stdscr_2.refresh()
+        #stdscr_3.refresh()
         
         #DEBUGGER space to activate every refresh
         key = stdscr.getch()
